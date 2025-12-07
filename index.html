@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Drone Soccer Scoreboard</title>
+    <link rel="stylesheet" href="./assets/css/main.css" />
+    <script src="./assets/js/main.js" defer></script>
+  </head>
+  <body oncontextmenu="return false;">
+    <!-- Header -->
+    <div class="header">
+      <img src="./assets/img/HDFPV viền.png" alt="Logo 1" />
+      DRONE SOCCER SCOREBOARD
+      <img src="./assets/img/logo DS chính thức.png" alt="Logo 2" />
+    </div>
+
+    <!-- Timer -->
+    <div class="top-bar" id="timer">3:00</div>
+
+    <!-- Thanh chọn trận -->
+    <div class="left-panel">
+      <div class="match-btn active" id="m1" onclick="switchMatch(1)">
+        Trận 1
+      </div>
+      <div class="match-btn" id="m2" onclick="switchMatch(2)">Trận 2</div>
+      <div class="match-btn" id="m3" onclick="switchMatch(3)">Trận 3</div>
+    </div>
+
+    <!-- Nội dung chính -->
+    <div class="main-container">
+      <div class="frame">
+        <div class="team-box team-red">
+          <div class="team-title">TEAM RED</div>
+          <div class="score-display" id="scoreA">00</div>
+          <div class="offside-display" id="offA">Offside: 00</div>
+        </div>
+
+        <div class="team-box team-blue">
+          <div class="team-title">TEAM BLUE</div>
+          <div class="score-display" id="scoreB">00</div>
+          <div class="offside-display" id="offB">Offside: 00</div>
+        </div>
+      </div>
+
+      <div class="result-box" id="resultBox">
+        KẾT QUẢ CÁC TRẬN SẼ HIỆN Ở ĐÂY
+      </div>
+    </div>
+  </body>
+</html>
