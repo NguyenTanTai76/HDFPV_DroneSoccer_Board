@@ -62,28 +62,41 @@ function resetMatch() {
   const m = matches[current];
   m.scoreA = m.scoreB = m.offA = m.offB = 0;
   m.time = 180;
+  m.saved = null; // Xóa dữ liệu saved để loại bỏ kết quả khỏi resultBox
+  const btn = document.getElementById("m" + current);
+  btn.classList.remove("red-win", "blue-win"); // Xóa class winner để trở về màu ban đầu
   pause();
   render();
+  updateResultBox(); // Cập nhật lại resultBox để loại bỏ kết quả trận này
+}
+
+function resetAll() {
+  for (let i = 1; i <= 3; i++) {
+    const m = matches[i];
+    m.scoreA = m.scoreB = m.offA = m.offB = 0;
+    m.time = 180;
+    m.saved = null;
+    const btn = document.getElementById("m" + i);
+    btn.classList.remove("red-win", "blue-win");
+  }
+  pause();
+  switchMatch(1); // Quay về trận 1 để giống như refresh
+  updateResultBox();
 }
 
 /* Save result */
 function save() {
   const m = matches[current];
 
-  let winner = "HÒA";
+  // Tính điểm cuối theo luật DroneSoccer bạn mô tả
+  const finalA = m.scoreA + m.offB; // RED + offside BLUE
+  const finalB = m.scoreB + m.offA; // BLUE + offside RED
 
-  if (m.scoreA > m.scoreB) {
+  let winner = "HÒA";
+  if (finalA > finalB) {
     winner = "RED";
-  } else if (m.scoreB > m.scoreA) {
+  } else if (finalB > finalA) {
     winner = "BLUE";
-  } else {
-    if (m.offA > m.offB) {
-      winner = "BLUE";
-    } else if (m.offB > m.offA) {
-      winner = "RED";
-    } else {
-      winner = "HÒA";
-    }
   }
 
   m.saved = {
@@ -92,6 +105,8 @@ function save() {
     scoreB: m.scoreB,
     offA: m.offA,
     offB: m.offB,
+    finalA,
+    finalB,
   };
 
   const btn = document.getElementById("m" + current);
@@ -104,7 +119,9 @@ function save() {
 
 /* updateResultBox */
 function updateResultBox() {
-  resultBox.innerHTML = "";
+  const resultContent = document.createElement("div"); // Tạo container mới
+  resultContent.className = "result-content"; // Thêm class mới
+
   let anySaved = false;
 
   for (let i = 1; i <= 3; i++) {
@@ -118,39 +135,54 @@ function updateResultBox() {
     const redColor = "#d62828";
     const blueColor = "#1d4ed8";
 
-    let part1, part2, part3, part4;
+    let winnerText,
+      scoreA_styled,
+      scoreB_styled,
+      offsideA_styled,
+      offsideB_styled;
 
+    // --- 1. Xác định Người Thắng & Màu Sắc ---
     if (s.winner === "HÒA") {
-      part1 = `Trận ${i}:`;
-      part2 = `<strong style="color:#333;">HÒA</strong>`;
-      part3 = `${s.scoreA}&nbsp;-&nbsp;${s.scoreB}`;
-      part4 = `(Offside: <span style="color:${redColor};font-weight:700">${s.offA}</span>&nbsp;-&nbsp;<span style="color:${blueColor};font-weight:700">${s.offB}</span>)`;
+      winnerText = `<strong style="color:#333;">HÒA</strong>`;
+      scoreA_styled = `<span style="color:#333;">${s.scoreA}</span>`;
+      scoreB_styled = `<span style="color:#333;">${s.scoreB}</span>`;
+      offsideA_styled = `<span style="color:${redColor};font-weight:700">${s.offA}</span>`;
+      offsideB_styled = `<span style="color:${blueColor};font-weight:700">${s.offB}</span>`;
     } else {
       const isRedWin = s.winner === "RED";
       const winColor = isRedWin ? redColor : blueColor;
       const loseColor = isRedWin ? blueColor : redColor;
-      const winScore = isRedWin ? s.scoreA : s.scoreB;
-      const loseScore = isRedWin ? s.scoreB : s.scoreA;
-      const winOff = isRedWin ? s.offA : s.offB;
-      const loseOff = isRedWin ? s.offB : s.offA;
 
-      part1 = `Trận ${i}:`;
-      part2 = `<span style="color:${winColor};font-weight:700">${s.winner}</span> thắng`;
-      part3 = `<span style="color:${winColor};font-weight:700">${winScore}</span>&nbsp;-&nbsp;<span style="color:${loseColor};font-weight:700">${loseScore}</span>`;
-      part4 = `(Offside: <span style="color:${winColor};font-weight:700">${winOff}</span>&nbsp;-&nbsp;<span style="color:${loseColor};font-weight:700">${loseOff}</span>)`;
+      winnerText = `<span style="color:${winColor};font-weight:700">${s.winner}</span> thắng`;
+
+      if (isRedWin) {
+        scoreA_styled = `<span style="color:${winColor};font-weight:700">${s.scoreA}</span>`;
+        scoreB_styled = `<span style="color:${loseColor};font-weight:700">${s.scoreB}</span>`;
+        offsideA_styled = `<span style="color:${redColor};font-weight:700">${s.offA}</span>`;
+        offsideB_styled = `<span style="color:${blueColor};font-weight:700">${s.offB}</span>`;
+      } else {
+        scoreA_styled = `<span style="color:${loseColor};font-weight:700">${s.scoreA}</span>`;
+        scoreB_styled = `<span style="color:${winColor};font-weight:700">${s.scoreB}</span>`;
+        offsideA_styled = `<span style="color:${redColor};font-weight:700">${s.offA}</span>`;
+        offsideB_styled = `<span style="color:${blueColor};font-weight:700">${s.offB}</span>`;
+      }
     }
 
-    row.innerHTML = `
-      <div class="col-match">${part1}</div>
-      <div class="col-result">${part2}</div>
-      <div class="col-score">${part3}</div>
-      <div class="col-offside">${part4}</div>
-    `;
+    // --- 2. Xây dựng từng cột (div) trong result-row ---
+    const colMatch = `<div class="col-match">Trận ${i}:</div>`;
+    const colResult = `<div class="col-result">${winnerText}</div>`;
+    const colScore = `<div class="col-score">${scoreA_styled}&nbsp;-&nbsp;${scoreB_styled}</div>`;
+    const colOffside = `<div class="col-offside">(Offside: ${offsideA_styled}&nbsp;-&nbsp;${offsideB_styled})</div>`;
 
-    resultBox.appendChild(row);
+    row.innerHTML = colMatch + colResult + colScore + colOffside;
+    resultContent.appendChild(row);
   }
 
-  if (!anySaved) {
+  // --- 3. Hiển thị kết quả ---
+  resultBox.innerHTML = ""; // Xóa nội dung cũ
+  if (anySaved) {
+    resultBox.appendChild(resultContent); // Thêm nội dung mới
+  } else {
     resultBox.innerHTML =
       '<div class="no-result">KẾT QUẢ CÁC TRẬN SẼ HIỆN Ở ĐÂY</div>';
   }
@@ -233,23 +265,13 @@ document.addEventListener("keydown", (e) => {
     case "l":
       save();
       break;
+
+    // Reset toàn bộ (mới thêm)
+    case "x":
+      resetAll();
+      break;
   }
 });
-
-// ===== HIỆN RESULT BOX KHI SCROLL XUỐNG =====
-// const resultBoxObserver = new IntersectionObserver(
-//   (entries) => {
-//     entries.forEach((entry) => {
-//       if (entry.isIntersecting) {
-//         entry.target.classList.add("reveal");
-//         resultBoxObserver.unobserve(entry.target); // chỉ hiện 1 lần
-//       }
-//     });
-//   },
-//   { threshold: 0.3 } // hiện khi 30% ô result-box vào màn hình
-// );
-
-// resultBoxObserver.observe(resultBox);
 
 // Khởi động
 render();

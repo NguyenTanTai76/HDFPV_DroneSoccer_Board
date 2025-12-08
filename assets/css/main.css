@@ -23,7 +23,7 @@ body {
   padding: 0 40px;
   font-size: 42px;
   font-weight: bold;
-  position: absolute;
+  position: fixed;
   top: 0;
   left: 0;
   z-index: 1000;
@@ -139,20 +139,27 @@ body {
 
 /* ==================== KẾT QUẢ - GRID ĐẸP HOÀN HẢO (THAY THẾ PHẦN CŨ) ==================== */
 .result-box {
-  margin-top: 60px;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  display: flex;
+  margin-top: 20px;
+  /* flex-direction: column; */ /* Xóa hoặc comment */
+  /* justify-content: center; */ /* Xóa hoặc comment */
+  /* align-items: center; */ /* Xóa hoặc comment */
+  display: block; /* Chuyển thành block để grid bên trong dễ quản lý */
   width: 90%;
   max-width: 1400px;
-  /* padding: 40px 30px; */
+  padding: 30px 40px; /* Thêm padding tổng thể */
   background: white;
   border-radius: 20px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
   font-size: 32px;
   font-weight: bold;
   text-align: left;
+}
+
+.result-content {
+  /* Class mới để chứa các hàng kết quả */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .result-row {
@@ -305,20 +312,6 @@ body {
     font-size: 32px;
   }
 }
-
-/* ===== RESULT BOX - HIỆN KHI SCROLL XUỐNG (LAZY REVEAL) ===== */
-/* .result-box {
-  opacity: 0;
-  transform: translateY(80px);
-  transition: opacity 1s ease-out, transform 1s ease-out;
-  pointer-events: none;
-} */
-
-/* .result-box.reveal {
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
-} */
 
 /* Các media queries cũ của bạn vẫn giữ nguyên */
 /* Medium-large screens (1520px - 1919px) */
