@@ -85,12 +85,14 @@ function resetAll() {
 }
 
 /* Save result */
+/* Save result */
 function save() {
   const m = matches[current];
 
-  // Tính điểm cuối theo luật DroneSoccer bạn mô tả
-  const finalA = m.scoreA + m.offB; // RED + offside BLUE
-  const finalB = m.scoreB + m.offA; // BLUE + offside RED
+  // === ĐÚNG LUẬT DRONE SOCCER ===
+  // Đội bị việt vị -> cộng offside cho đội kia
+  const finalA = m.scoreA + m.offB; // RED nhận off của BLUE
+  const finalB = m.scoreB + m.offA; // BLUE nhận off của RED
 
   let winner = "HÒA";
   if (finalA > finalB) {
@@ -135,53 +137,179 @@ function updateResultBox() {
     const redColor = "#d62828";
     const blueColor = "#1d4ed8";
 
-    let winnerText,
-      scoreA_styled,
-      scoreB_styled,
-      offsideA_styled,
-      offsideB_styled;
+    // Build display pieces: we want winner displayed first (score và offside theo cùng thứ tự)
+    let leftLabel,
+      rightLabel,
+      leftScoreStyled,
+      rightScoreStyled,
+      leftOffStyled,
+      rightOffStyled,
+      resultText;
 
-    // --- 1. Xác định Người Thắng & Màu Sắc ---
     if (s.winner === "HÒA") {
-      winnerText = `<strong style="color:#333;">HÒA</strong>`;
-      scoreA_styled = `<span style="color:#333;">${s.scoreA}</span>`;
-      scoreB_styled = `<span style="color:#333;">${s.scoreB}</span>`;
-      offsideA_styled = `<span style="color:${redColor};font-weight:700">${s.offA}</span>`;
-      offsideB_styled = `<span style="color:${blueColor};font-weight:700">${s.offB}</span>`;
+      // Hòa: giữ thứ tự RED - BLUE, màu trung tính cho điểm chính
+      leftLabel = `Trận ${i}:`;
+      resultText = `<strong style="color:#333;">HÒA</strong>`;
+      leftScoreStyled = `<span style="color:#333;font-weight:700">${format(
+        s.scoreA
+      )}</span>`;
+      rightScoreStyled = `<span style="color:#333;font-weight:700">${format(
+        s.scoreB
+      )}</span>`;
+      leftOffStyled = `<span style="color:${redColor};font-weight:700">${format(
+        s.offA
+      )}</span>`;
+      rightOffStyled = `<span style="color:${blueColor};font-weight:700">${format(
+        s.offB
+      )}</span>`;
     } else {
       const isRedWin = s.winner === "RED";
       const winColor = isRedWin ? redColor : blueColor;
       const loseColor = isRedWin ? blueColor : redColor;
 
-      winnerText = `<span style="color:${winColor};font-weight:700">${s.winner}</span> thắng`;
+      // Hiển thị: [Trận X:] [WINNER thắng] [WIN_SCORE] - [LOSE_SCORE]  (Offside WINOFF - LOOSEOFF)
+      // Và đặt đội thắng đứng trước
+      leftLabel = `Trận ${i}:`;
+      resultText = `<span style="color:${winColor};font-weight:700">${s.winner}</span> thắng`;
 
       if (isRedWin) {
-        scoreA_styled = `<span style="color:${winColor};font-weight:700">${s.scoreA}</span>`;
-        scoreB_styled = `<span style="color:${loseColor};font-weight:700">${s.scoreB}</span>`;
-        offsideA_styled = `<span style="color:${redColor};font-weight:700">${s.offA}</span>`;
-        offsideB_styled = `<span style="color:${blueColor};font-weight:700">${s.offB}</span>`;
+        // RED trước BLUE
+        leftScoreStyled = `<span style="color:${redColor};font-weight:700">${format(
+          s.scoreA
+        )}</span>`;
+        rightScoreStyled = `<span style="color:${loseColor};font-weight:700">${format(
+          s.scoreB
+        )}</span>`;
+        leftOffStyled = `<span style="color:${redColor};font-weight:700">${format(
+          s.offA
+        )}</span>`;
+        rightOffStyled = `<span style="color:${blueColor};font-weight:700">${format(
+          s.offB
+        )}</span>`;
       } else {
-        scoreA_styled = `<span style="color:${loseColor};font-weight:700">${s.scoreA}</span>`;
-        scoreB_styled = `<span style="color:${winColor};font-weight:700">${s.scoreB}</span>`;
-        offsideA_styled = `<span style="color:${redColor};font-weight:700">${s.offA}</span>`;
-        offsideB_styled = `<span style="color:${blueColor};font-weight:700">${s.offB}</span>`;
+        // BLUE trước RED
+        leftScoreStyled = `<span style="color:${blueColor};font-weight:700">${format(
+          s.scoreB
+        )}</span>`;
+        rightScoreStyled = `<span style="color:${loseColor};font-weight:700">${format(
+          s.scoreA
+        )}</span>`;
+        leftOffStyled = `<span style="color:${blueColor};font-weight:700">${format(
+          s.offB
+        )}</span>`;
+        rightOffStyled = `<span style="color:${redColor};font-weight:700">${format(
+          s.offA
+        )}</span>`;
       }
     }
 
-    // --- 2. Xây dựng từng cột (div) trong result-row ---
-    const colMatch = `<div class="col-match">Trận ${i}:</div>`;
-    const colResult = `<div class="col-result">${winnerText}</div>`;
-    const colScore = `<div class="col-score">${scoreA_styled}&nbsp;-&nbsp;${scoreB_styled}</div>`;
-    const colOffside = `<div class="col-offside">(Offside: ${offsideA_styled}&nbsp;-&nbsp;${offsideB_styled})</div>`;
+    // Xây dựng HTML từng cột theo thứ tự: match label | result text | scores (winner-first) | offside (same order as scores)
+    const colMatch = `<div class="col-match">${leftLabel}</div>`;
+    const colResult = `<div class="col-result">${resultText}</div>`;
+    const colScore = `<div class="col-score">${leftScoreStyled}&nbsp;-&nbsp;${rightScoreStyled}</div>`;
+    const colOffside = `<div class="col-offside">(Offside ${leftOffStyled}&nbsp;-&nbsp;${rightOffStyled})</div>`;
 
     row.innerHTML = colMatch + colResult + colScore + colOffside;
     resultContent.appendChild(row);
   }
 
-  // --- 3. Hiển thị kết quả ---
+  // Hiển thị
   resultBox.innerHTML = ""; // Xóa nội dung cũ
   if (anySaved) {
     resultBox.appendChild(resultContent); // Thêm nội dung mới
+  } else {
+    resultBox.innerHTML =
+      '<div class="no-result">KẾT QUẢ CÁC TRẬN SẼ HIỆN Ở ĐÂY</div>';
+  }
+}
+
+/* updateResultBox */
+/* updateResultBox */
+function updateResultBox() {
+  const resultContent = document.createElement("div");
+  resultContent.className = "result-content";
+
+  let anySaved = false;
+
+  for (let i = 1; i <= 3; i++) {
+    const s = matches[i].saved;
+    if (!s) continue;
+    anySaved = true;
+
+    const row = document.createElement("div");
+    row.className = "result-row";
+
+    const redColor = "#d62828";
+    const blueColor = "#1d4ed8";
+
+    let labelMatch = `Trận ${i}:`;
+    let resultText;
+    let leftScoreStyled, rightScoreStyled, leftOffStyled, rightOffStyled;
+
+    if (s.winner === "HÒA") {
+      // Hòa: giữ thứ tự RED - BLUE như trước
+      resultText = `<strong style="color:#333;">HÒA</strong>`;
+      leftScoreStyled = `<span style="color:${redColor};font-weight:700">${format(
+        s.scoreA
+      )}</span>`;
+      rightScoreStyled = `<span style="color:${blueColor};font-weight:700">${format(
+        s.scoreB
+      )}</span>`;
+      leftOffStyled = `<span style="color:${redColor};font-weight:700">${format(
+        s.offA
+      )}</span>`;
+      rightOffStyled = `<span style="color:${blueColor};font-weight:700">${format(
+        s.offB
+      )}</span>`;
+    } else {
+      const isRedWin = s.winner === "RED";
+      const winColor = isRedWin ? redColor : blueColor;
+      // Hiển thị "WINNER thắng"
+      resultText = `<span style="color:${winColor};font-weight:700">${s.winner}</span> thắng`;
+
+      // Khi thắng: hiện điểm của đội thắng ở bên trái (đầu), đội thua bên phải
+      if (isRedWin) {
+        leftScoreStyled = `<span style="color:${redColor};font-weight:700">${format(
+          s.scoreA
+        )}</span>`;
+        rightScoreStyled = `<span style="color:${blueColor};font-weight:700">${format(
+          s.scoreB
+        )}</span>`;
+        leftOffStyled = `<span style="color:${redColor};font-weight:700">${format(
+          s.offA
+        )}</span>`;
+        rightOffStyled = `<span style="color:${blueColor};font-weight:700">${format(
+          s.offB
+        )}</span>`;
+      } else {
+        // BLUE thắng => hiện BLUE trước: blueScore - redScore
+        leftScoreStyled = `<span style="color:${blueColor};font-weight:700">${format(
+          s.scoreB
+        )}</span>`;
+        rightScoreStyled = `<span style="color:${redColor};font-weight:700">${format(
+          s.scoreA
+        )}</span>`;
+        leftOffStyled = `<span style="color:${blueColor};font-weight:700">${format(
+          s.offB
+        )}</span>`;
+        rightOffStyled = `<span style="color:${redColor};font-weight:700">${format(
+          s.offA
+        )}</span>`;
+      }
+    }
+
+    const colMatch = `<div class="col-match">${labelMatch}</div>`;
+    const colResult = `<div class="col-result">${resultText}</div>`;
+    const colScore = `<div class="col-score">${leftScoreStyled}&nbsp;-&nbsp;${rightScoreStyled}</div>`;
+    const colOffside = `<div class="col-offside">(Offside: ${leftOffStyled}&nbsp;-&nbsp;${rightOffStyled})</div>`;
+
+    row.innerHTML = colMatch + colResult + colScore + colOffside;
+    resultContent.appendChild(row);
+  }
+
+  resultBox.innerHTML = "";
+  if (anySaved) {
+    resultBox.appendChild(resultContent);
   } else {
     resultBox.innerHTML =
       '<div class="no-result">KẾT QUẢ CÁC TRẬN SẼ HIỆN Ở ĐÂY</div>';
