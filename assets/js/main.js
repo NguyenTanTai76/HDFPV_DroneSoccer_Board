@@ -1,4 +1,4 @@
-// Dữ liệu 3 trận
+// Dữ liệu 3 trận (xóa teamLeft/right vì giờ là global)
 const matches = {
   1: { scoreA: 0, scoreB: 0, offA: 0, offB: 0, time: 180, saved: null },
   2: { scoreA: 0, scoreB: 0, offA: 0, offB: 0, time: 180, saved: null },
@@ -7,6 +7,9 @@ const matches = {
 
 let current = 1;
 let timerInterval = null;
+let teamLeft = null; // Global: Đội trái
+let teamRight = null; // Global: Đội phải
+let teamSelectionStep = 0; // Global: Step chọn đội (0: chưa, 1: có left, 2: có cả)
 
 const timerEl = document.getElementById("timer");
 const scoreA = document.getElementById("scoreA");
@@ -14,10 +17,10 @@ const scoreB = document.getElementById("scoreB");
 const offA = document.getElementById("offA");
 const offB = document.getElementById("offB");
 const resultBox = document.getElementById("resultBox");
+const teamLeftEl = document.getElementById("teamLeft");
+const teamRightEl = document.getElementById("teamRight");
 
-function format(n) {
-  return n < 10 ? "0" + n : String(n);
-}
+const format = (n) => (n < 10 ? "0" + n : String(n));
 
 function render() {
   const m = matches[current];
@@ -30,6 +33,24 @@ function render() {
   )}`;
 }
 
+// Cập nhật hiển thị tên đội (dùng global vars)
+function updateTeamDisplay() {
+  if (teamLeft) {
+    teamLeftEl.textContent = "Đội " + teamLeft;
+    teamLeftEl.classList.add("visible");
+  } else {
+    teamLeftEl.textContent = "";
+    teamLeftEl.classList.remove("visible");
+  }
+  if (teamRight) {
+    teamRightEl.textContent = "Đội " + teamRight;
+    teamRightEl.classList.add("visible");
+  } else {
+    teamRightEl.textContent = "";
+    teamRightEl.classList.remove("visible");
+  }
+}
+
 function switchMatch(id) {
   pause();
   current = id;
@@ -38,6 +59,7 @@ function switchMatch(id) {
     .forEach((b) => b.classList.remove("active"));
   document.getElementById("m" + id).classList.add("active");
   render();
+  updateTeamDisplay(); // Luôn hiển thị đội global khi chuyển trận
 }
 
 function start() {
@@ -58,16 +80,17 @@ function pause() {
   timerInterval = null;
 }
 
+// RESET TRẬN – KHÔNG CHẠM ĐẾN TÊN ĐỘI (global)
 function resetMatch() {
   const m = matches[current];
   m.scoreA = m.scoreB = m.offA = m.offB = 0;
   m.time = 180;
-  m.saved = null; // Xóa dữ liệu saved để loại bỏ kết quả khỏi resultBox
+  m.saved = null;
   const btn = document.getElementById("m" + current);
-  btn.classList.remove("red-win", "blue-win"); // Xóa class winner để trở về màu ban đầu
+  btn.classList.remove("red-win", "blue-win");
   pause();
   render();
-  updateResultBox(); // Cập nhật lại resultBox để loại bỏ kết quả trận này
+  updateResultBox();
 }
 
 function resetAll() {
@@ -79,28 +102,22 @@ function resetAll() {
     const btn = document.getElementById("m" + i);
     btn.classList.remove("red-win", "blue-win");
   }
+  teamLeft = null; // Reset đội global
+  teamRight = null;
+  teamSelectionStep = 0;
   pause();
-  switchMatch(1); // Quay về trận 1 để giống như refresh
+  switchMatch(1);
+  updateTeamDisplay(); // Ẩn đội
   updateResultBox();
 }
 
-/* Save result */
-/* Save result */
 function save() {
   const m = matches[current];
-
-  // === ĐÚNG LUẬT DRONE SOCCER ===
-  // Đội bị việt vị -> cộng offside cho đội kia
-  const finalA = m.scoreA + m.offB; // RED nhận off của BLUE
-  const finalB = m.scoreB + m.offA; // BLUE nhận off của RED
-
+  const finalA = m.scoreA + m.offB;
+  const finalB = m.scoreB + m.offA;
   let winner = "HÒA";
-  if (finalA > finalB) {
-    winner = "RED";
-  } else if (finalB > finalA) {
-    winner = "BLUE";
-  }
-
+  if (finalA > finalB) winner = "RED";
+  if (finalB > finalA) winner = "BLUE";
   m.saved = {
     winner,
     scoreA: m.scoreA,
@@ -110,203 +127,88 @@ function save() {
     finalA,
     finalB,
   };
-
   const btn = document.getElementById("m" + current);
   btn.classList.remove("red-win", "blue-win");
   if (winner === "RED") btn.classList.add("red-win");
   if (winner === "BLUE") btn.classList.add("blue-win");
-
   updateResultBox();
 }
 
-/* updateResultBox */
 function updateResultBox() {
-  const resultContent = document.createElement("div"); // Tạo container mới
-  resultContent.className = "result-content"; // Thêm class mới
-
+  const resultContent = document.createElement("div");
+  resultContent.className = "result-content";
   let anySaved = false;
-
   for (let i = 1; i <= 3; i++) {
     const s = matches[i].saved;
     if (!s) continue;
     anySaved = true;
-
     const row = document.createElement("div");
     row.className = "result-row";
-
     const redColor = "#d62828";
     const blueColor = "#1d4ed8";
-
-    // Build display pieces: we want winner displayed first (score và offside theo cùng thứ tự)
-    let leftLabel,
-      rightLabel,
-      leftScoreStyled,
-      rightScoreStyled,
-      leftOffStyled,
-      rightOffStyled,
-      resultText;
+    let resultText;
+    let mainColor, secondColor; // Màu cho đội thắng và đội thua
+    let mainScore, secondScore; // Điểm thật (thắng/thua)
+    let mainOff, secondOff; // Điểm việt vị (thắng/thua)
 
     if (s.winner === "HÒA") {
-      // Hòa: giữ thứ tự RED - BLUE, màu trung tính cho điểm chính
-      leftLabel = `Trận ${i}:`;
       resultText = `<strong style="color:#333;">HÒA</strong>`;
-      leftScoreStyled = `<span style="color:#333;font-weight:700">${format(
-        s.scoreA
-      )}</span>`;
-      rightScoreStyled = `<span style="color:#333;font-weight:700">${format(
-        s.scoreB
-      )}</span>`;
-      leftOffStyled = `<span style="color:${redColor};font-weight:700">${format(
-        s.offA
-      )}</span>`;
-      rightOffStyled = `<span style="color:${blueColor};font-weight:700">${format(
-        s.offB
-      )}</span>`;
+      mainScore = s.scoreA;
+      secondScore = s.scoreB;
+      mainOff = s.offA;
+      secondOff = s.offB;
+      mainColor = redColor; // Nếu hòa, mặc định hiển thị RED trước
+      secondColor = blueColor;
     } else {
       const isRedWin = s.winner === "RED";
       const winColor = isRedWin ? redColor : blueColor;
       const loseColor = isRedWin ? blueColor : redColor;
 
-      // Hiển thị: [Trận X:] [WINNER thắng] [WIN_SCORE] - [LOSE_SCORE]  (Offside WINOFF - LOOSEOFF)
-      // Và đặt đội thắng đứng trước
-      leftLabel = `Trận ${i}:`;
       resultText = `<span style="color:${winColor};font-weight:700">${s.winner}</span> thắng`;
 
       if (isRedWin) {
-        // RED trước BLUE
-        leftScoreStyled = `<span style="color:${redColor};font-weight:700">${format(
-          s.scoreA
-        )}</span>`;
-        rightScoreStyled = `<span style="color:${loseColor};font-weight:700">${format(
-          s.scoreB
-        )}</span>`;
-        leftOffStyled = `<span style="color:${redColor};font-weight:700">${format(
-          s.offA
-        )}</span>`;
-        rightOffStyled = `<span style="color:${blueColor};font-weight:700">${format(
-          s.offB
-        )}</span>`;
+        // Red (A) thắng: Hiển thị (A - B)
+        mainScore = s.scoreA;
+        secondScore = s.scoreB;
+        mainOff = s.offA;
+        secondOff = s.offB;
+        mainColor = redColor;
+        secondColor = blueColor;
       } else {
-        // BLUE trước RED
-        leftScoreStyled = `<span style="color:${blueColor};font-weight:700">${format(
-          s.scoreB
-        )}</span>`;
-        rightScoreStyled = `<span style="color:${loseColor};font-weight:700">${format(
-          s.scoreA
-        )}</span>`;
-        leftOffStyled = `<span style="color:${blueColor};font-weight:700">${format(
-          s.offB
-        )}</span>`;
-        rightOffStyled = `<span style="color:${redColor};font-weight:700">${format(
-          s.offA
-        )}</span>`;
+        // Blue (B) thắng: Hiển thị (B - A)
+        mainScore = s.scoreB;
+        secondScore = s.scoreA;
+        mainOff = s.offB; // <--- Sửa lỗi: Lấy việt vị của đội thắng (B)
+        secondOff = s.offA; // <--- Lấy việt vị của đội thua (A)
+        mainColor = blueColor; // Màu đội thắng
+        secondColor = redColor; // Màu đội thua
       }
     }
 
-    // Xây dựng HTML từng cột theo thứ tự: match label | result text | scores (winner-first) | offside (same order as scores)
-    const colMatch = `<div class="col-match">${leftLabel}</div>`;
-    const colResult = `<div class="col-result">${resultText}</div>`;
-    const colScore = `<div class="col-score">${leftScoreStyled}&nbsp;-&nbsp;${rightScoreStyled}</div>`;
-    const colOffside = `<div class="col-offside">(Offside ${leftOffStyled}&nbsp;-&nbsp;${rightOffStyled})</div>`;
+    // Hiển thị điểm thật (luôn hiển thị [Thắng] - [Thua])
+    const leftScoreStyled = `<span style="color:${mainColor};font-weight:700">${format(
+      mainScore
+    )}</span>`;
+    const rightScoreStyled = `<span style="color:${secondColor};font-weight:700">${format(
+      secondScore
+    )}</span>`;
 
-    row.innerHTML = colMatch + colResult + colScore + colOffside;
+    // Hiển thị việt vị (luôn hiển thị [Việt vị Thắng] - [Việt vị Thua])
+    const leftOffStyled = `<span style="color:${mainColor};font-weight:700">${format(
+      mainOff
+    )}</span>`;
+    const rightOffStyled = `<span style="color:${secondColor};font-weight:700">${format(
+      secondOff
+    )}</span>`;
+
+    row.innerHTML = `
+      <div class="col-match">Trận ${i}:</div>
+      <div class="col-result">${resultText}</div>
+      <div class="col-score">${leftScoreStyled} - ${rightScoreStyled}</div>
+      <div class="col-offside">(Offside: ${leftOffStyled} - ${rightOffStyled})</div>
+    `;
     resultContent.appendChild(row);
   }
-
-  // Hiển thị
-  resultBox.innerHTML = ""; // Xóa nội dung cũ
-  if (anySaved) {
-    resultBox.appendChild(resultContent); // Thêm nội dung mới
-  } else {
-    resultBox.innerHTML =
-      '<div class="no-result">KẾT QUẢ CÁC TRẬN SẼ HIỆN Ở ĐÂY</div>';
-  }
-}
-
-/* updateResultBox */
-/* updateResultBox */
-function updateResultBox() {
-  const resultContent = document.createElement("div");
-  resultContent.className = "result-content";
-
-  let anySaved = false;
-
-  for (let i = 1; i <= 3; i++) {
-    const s = matches[i].saved;
-    if (!s) continue;
-    anySaved = true;
-
-    const row = document.createElement("div");
-    row.className = "result-row";
-
-    const redColor = "#d62828";
-    const blueColor = "#1d4ed8";
-
-    let labelMatch = `Trận ${i}:`;
-    let resultText;
-    let leftScoreStyled, rightScoreStyled, leftOffStyled, rightOffStyled;
-
-    if (s.winner === "HÒA") {
-      // Hòa: giữ thứ tự RED - BLUE như trước
-      resultText = `<strong style="color:#333;">HÒA</strong>`;
-      leftScoreStyled = `<span style="color:${redColor};font-weight:700">${format(
-        s.scoreA
-      )}</span>`;
-      rightScoreStyled = `<span style="color:${blueColor};font-weight:700">${format(
-        s.scoreB
-      )}</span>`;
-      leftOffStyled = `<span style="color:${redColor};font-weight:700">${format(
-        s.offA
-      )}</span>`;
-      rightOffStyled = `<span style="color:${blueColor};font-weight:700">${format(
-        s.offB
-      )}</span>`;
-    } else {
-      const isRedWin = s.winner === "RED";
-      const winColor = isRedWin ? redColor : blueColor;
-      // Hiển thị "WINNER thắng"
-      resultText = `<span style="color:${winColor};font-weight:700">${s.winner}</span> thắng`;
-
-      // Khi thắng: hiện điểm của đội thắng ở bên trái (đầu), đội thua bên phải
-      if (isRedWin) {
-        leftScoreStyled = `<span style="color:${redColor};font-weight:700">${format(
-          s.scoreA
-        )}</span>`;
-        rightScoreStyled = `<span style="color:${blueColor};font-weight:700">${format(
-          s.scoreB
-        )}</span>`;
-        leftOffStyled = `<span style="color:${redColor};font-weight:700">${format(
-          s.offA
-        )}</span>`;
-        rightOffStyled = `<span style="color:${blueColor};font-weight:700">${format(
-          s.offB
-        )}</span>`;
-      } else {
-        // BLUE thắng => hiện BLUE trước: blueScore - redScore
-        leftScoreStyled = `<span style="color:${blueColor};font-weight:700">${format(
-          s.scoreB
-        )}</span>`;
-        rightScoreStyled = `<span style="color:${redColor};font-weight:700">${format(
-          s.scoreA
-        )}</span>`;
-        leftOffStyled = `<span style="color:${blueColor};font-weight:700">${format(
-          s.offB
-        )}</span>`;
-        rightOffStyled = `<span style="color:${redColor};font-weight:700">${format(
-          s.offA
-        )}</span>`;
-      }
-    }
-
-    const colMatch = `<div class="col-match">${labelMatch}</div>`;
-    const colResult = `<div class="col-result">${resultText}</div>`;
-    const colScore = `<div class="col-score">${leftScoreStyled}&nbsp;-&nbsp;${rightScoreStyled}</div>`;
-    const colOffside = `<div class="col-offside">(Offside: ${leftOffStyled}&nbsp;-&nbsp;${rightOffStyled})</div>`;
-
-    row.innerHTML = colMatch + colResult + colScore + colOffside;
-    resultContent.appendChild(row);
-  }
-
   resultBox.innerHTML = "";
   if (anySaved) {
     resultBox.appendChild(resultContent);
@@ -316,91 +218,113 @@ function updateResultBox() {
   }
 }
 
-// ==================== PHÍM TẮT MỚI ====================
-document.addEventListener("keydown", (e) => {
+// ---- PHÍM TẮT (SỬ DỤNG keyup để tránh lỗi lặp phím và cộng điểm kép) ----
+document.addEventListener("keyup", (e) => {
+  // Đã đổi sang keyup
   const m = matches[current];
   const key = e.key.toLowerCase();
+  const numberKey = parseInt(e.key);
 
+  // Ngăn chặn hành vi mặc định của trình duyệt cho các phím chức năng
+  e.preventDefault();
+
+  // Logic chọn đội (1-8)
+  if (!isNaN(numberKey) && numberKey >= 1 && numberKey <= 8) {
+    const teamNum = numberKey;
+    if (teamSelectionStep === 0) {
+      // Bấm lần 1 -> Đội trái
+      teamLeft = teamNum;
+      teamRight = null;
+      teamSelectionStep = 1;
+      updateTeamDisplay();
+    } else if (teamSelectionStep === 1) {
+      // Bấm lần 2 -> Đội phải
+      if (teamNum === teamLeft) {
+        alert("Đội này đã được chọn bên trái!");
+        return;
+      }
+      teamRight = teamNum;
+      teamSelectionStep = 2;
+      updateTeamDisplay();
+    } else {
+      // Bấm lần 3 trở đi -> Reset và chọn lại Đội trái (overwrite)
+      teamLeft = teamNum;
+      teamRight = null;
+      teamSelectionStep = 1;
+      updateTeamDisplay();
+    }
+    return;
+  }
+
+  // Logic các phím tắt chức năng
   switch (key) {
-    // Team RED (A)
-    case "q":
+    // RED Team (Trái)
+    case "q": // Q -> Tăng 1 điểm thật
       m.scoreA++;
       render();
       break;
-    case "w":
+    case "w": // W -> Tăng 1 điểm việt vị
       m.offA++;
       render();
       break;
-    case "e":
-      if (m.scoreA > 0) {
-        m.scoreA--;
-        render();
-      }
+    case "e": // E -> Giảm 1 điểm thật
+      if (m.scoreA > 0) m.scoreA--;
+      render();
       break;
-    case "r":
-      if (m.offA > 0) {
-        m.offA--;
-        render();
-      }
+    case "r": // R -> Giảm 1 điểm việt vị
+      if (m.offA > 0) m.offA--;
+      render();
       break;
 
-    // Team BLUE (B)
-    case "p":
+    // BLUE Team (Phải)
+    case "p": // P -> Tăng 1 điểm thật
       m.scoreB++;
       render();
       break;
-    case "o":
+    case "o": // O -> Tăng 1 điểm việt vị
       m.offB++;
       render();
       break;
-    case "i":
-      if (m.scoreB > 0) {
-        m.scoreB--;
-        render();
-      }
+    case "i": // I -> Giảm 1 điểm thật
+      if (m.scoreB > 0) m.scoreB--;
+      render();
       break;
-    case "u":
-      if (m.offB > 0) {
-        m.offB--;
-        render();
-      }
+    case "u": // U -> Giảm 1 điểm việt vị
+      if (m.offB > 0) m.offB--;
+      render();
       break;
 
-    // Timer & Reset
-    case "b":
+    // Thời gian & Điều khiển
+    case "b": // B (begin) -> Bắt đầu chạy thời gian
       start();
-      break; // Begin
-    case "s":
-      pause();
-      break; // Stop
-    case "a":
+      break;
+    case "s": // S (stop) -> Dừng / Tiếp tục (Toggle)
+      if (timerInterval) {
+        pause();
+      } else {
+        start();
+      }
+      break;
+    case "a": // A (again) -> Reset trận
       resetMatch();
-      break; // Again (reset trận hiện tại)
-
-    // Chuyển trận
-    case "g": // Next match
-      let next = current + 1;
-      if (next > 3) next = 1;
-      switchMatch(next);
       break;
-    case "h": // Previous match
-      let prev = current - 1;
-      if (prev < 1) prev = 3;
-      switchMatch(prev);
-      break;
-
-    // Lưu kết quả
-    case "l":
+    case "l": // L -> Lưu kết quả
       save();
       break;
 
-    // Reset toàn bộ (mới thêm)
-    case "x":
+    // Chuyển trận
+    case "g": // G -> Chuyển sang trận đấu mới (1 -> 2 -> 3 -> 1)
+      switchMatch(current === 3 ? 1 : current + 1);
+      break;
+    case "h": // H -> Chuyển sang trận đấu mới (3 -> 2 -> 1 -> 3)
+      switchMatch(current === 1 ? 3 : current - 1);
+      break;
+    case "x": // X -> Reset toàn bộ tất cả
       resetAll();
       break;
   }
 });
 
-// Khởi động
 render();
 updateResultBox();
+updateTeamDisplay(); // Ban đầu ẩn đội

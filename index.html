@@ -8,17 +8,18 @@
     <script src="./assets/js/main.js" defer></script>
   </head>
   <body oncontextmenu="return false;">
-    <!-- Header -->
     <div class="header">
       <img src="./assets/img/HDFPV viền.png" alt="Logo 1" />
       HDFPV DRONE SOCCER SCOREBOARD
       <img src="./assets/img/logo DS chính thức.png" alt="Logo 2" />
     </div>
 
-    <!-- Timer -->
-    <div class="top-bar" id="timer">3:00</div>
+    <div class="top-bar">
+      <span class="team-label" id="teamLeft"></span>
+      <span id="timer">3:00</span>
+      <span class="team-label" id="teamRight"></span>
+    </div>
 
-    <!-- Thanh chọn trận -->
     <div class="left-panel">
       <div class="match-btn active" id="m1" onclick="switchMatch(1)">
         Trận 1
@@ -27,7 +28,6 @@
       <div class="match-btn" id="m3" onclick="switchMatch(3)">Trận 3</div>
     </div>
 
-    <!-- Nội dung chính -->
     <div class="main-container">
       <div class="frame">
         <div class="team-box team-red">

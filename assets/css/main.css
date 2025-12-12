@@ -39,13 +39,42 @@ body {
   font-weight: bold;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: center; /* Căn giữa 3 thành phần */
   position: relative;
   z-index: 999;
   text-align: center;
   margin-top: 100px; /* Tránh bị che bởi header fixed */
-  padding-left: 155px !important;
+  /* padding-left: 155px !important; <-- Đã bỏ, dùng flexbox để căn chỉnh */
 }
+
+.team-label {
+  font-size: 80px; /* Nhỏ hơn timer */
+  color: #333; /* Màu tối hơn */
+  font-weight: 500;
+  width: 300px; /* Đặt một độ rộng cố định để căn chỉnh timer */
+  text-align: right;
+
+  transition: opacity 0.3s;
+  opacity: 0; /* Ẩn đi ban đầu */
+}
+
+#timer {
+  position: relative;
+  right: 15px;
+}
+
+#teamLeft {
+  text-align: justify !important;
+}
+
+#teamRight {
+  text-align: center;
+  padding-left: 35px;
+}
+.team-label.visible {
+  opacity: 1; /* Hiện ra khi có class visible */
+}
+
 /* Thanh chọn trận cố định bên trái */
 .left-panel {
   position: fixed;
