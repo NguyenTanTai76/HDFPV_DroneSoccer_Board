@@ -20,7 +20,28 @@ const resultBox = document.getElementById("resultBox");
 const teamLeftEl = document.getElementById("teamLeft");
 const teamRightEl = document.getElementById("teamRight");
 
-const format = (n) => (n < 10 ? "0" + n : String(n));
+// KHAI BÁO BIẾN CHO HỘP THÔNG BÁO TÙY CHỈNH
+const customAlert = document.getElementById("customAlert");
+const alertMessage = document.getElementById("alertMessage");
+
+const format = (n) => (n < 180 ? "0" + n : String(n));
+
+// HÀM HIỂN THỊ HỘP THÔNG BÁO TÙY CHỈNH
+function showAlert(message) {
+  alertMessage.textContent = message;
+  customAlert.style.display = "flex";
+
+  // Đảm bảo hộp thoại nhận focus để phím Enter/Space hoạt động
+  const alertButton = document.querySelector(".custom-alert-button");
+  if (alertButton) {
+    alertButton.focus();
+  }
+}
+
+// HÀM ẨN HỘP THÔNG BÁO TÙY CHỈNH (được gọi bởi nút OK)
+function hideAlert() {
+  customAlert.style.display = "none";
+}
 
 function render() {
   const m = matches[current];
@@ -70,9 +91,10 @@ function start() {
       render();
     } else {
       pause();
-      alert("HẾT GIỜ TRẬN " + current + "!");
+      // ĐÃ THAY THẾ alert() BẰNG showAlert() tùy chỉnh
+      showAlert("HẾT GIỜ TRẬN " + current + "!");
     }
-  }, 1000);
+  }, 18000);
 }
 
 function pause() {
@@ -178,7 +200,7 @@ function updateResultBox() {
         // Blue (B) thắng: Hiển thị (B - A)
         mainScore = s.scoreB;
         secondScore = s.scoreA;
-        mainOff = s.offB; // <--- Sửa lỗi: Lấy việt vị của đội thắng (B)
+        mainOff = s.offB; // <--- Lấy việt vị của đội thắng (B)
         secondOff = s.offA; // <--- Lấy việt vị của đội thua (A)
         mainColor = blueColor; // Màu đội thắng
         secondColor = redColor; // Màu đội thua
@@ -218,11 +240,28 @@ function updateResultBox() {
   }
 }
 
-// ---- PHÍM TẮT (SỬ DỤNG keyup để tránh lỗi lặp phím và cộng điểm kép) ----
+// Thêm sự kiện lắng nghe phím khi hộp thông báo đang hiển thị
 document.addEventListener("keyup", (e) => {
-  // Đã đổi sang keyup
-  const m = matches[current];
+  const isAlertVisible = customAlert.style.display === "flex";
   const key = e.key.toLowerCase();
+
+  // Nếu hộp thông báo đang mở VÀ phím là Enter hoặc Escape, đóng hộp thông báo.
+  if (isAlertVisible) {
+    // Đã đảm bảo nút OK có focus trong showAlert(), nên Enter sẽ kích hoạt nút đó.
+    // Tuy nhiên, chúng ta thêm sự kiện này để xử lý phím Enter/Escape nếu nút OK mất focus
+    if (e.key === "Enter" || e.key === "Escape") {
+      hideAlert();
+      // Ngăn chặn sự kiện này lọt xuống logic phím tắt bên dưới
+      e.preventDefault();
+      return;
+    }
+    // Khi thông báo mở, tất cả các phím tắt khác bị vô hiệu hóa
+    e.preventDefault();
+    return;
+  }
+
+  // Logic cho các phím tắt khi thông báo không hiển thị
+  const m = matches[current];
   const numberKey = parseInt(e.key);
 
   // Ngăn chặn hành vi mặc định của trình duyệt cho các phím chức năng
@@ -240,7 +279,7 @@ document.addEventListener("keyup", (e) => {
     } else if (teamSelectionStep === 1) {
       // Bấm lần 2 -> Đội phải
       if (teamNum === teamLeft) {
-        alert("Đội này đã được chọn bên trái!");
+        showAlert("Đội này đã được chọn bên trái!");
         return;
       }
       teamRight = teamNum;
