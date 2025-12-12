@@ -24,7 +24,8 @@ const teamRightEl = document.getElementById("teamRight");
 const customAlert = document.getElementById("customAlert");
 const alertMessage = document.getElementById("alertMessage");
 
-const format = (n) => (n < 180 ? "0" + n : String(n));
+// ĐÃ SỬA: Điều kiện format phải là n < 10
+const format = (n) => (n < 10 ? "0" + n : String(n));
 
 // HÀM HIỂN THỊ HỘP THÔNG BÁO TÙY CHỈNH
 function showAlert(message) {
@@ -94,7 +95,7 @@ function start() {
       // ĐÃ THAY THẾ alert() BẰNG showAlert() tùy chỉnh
       showAlert("HẾT GIỜ TRẬN " + current + "!");
     }
-  }, 18000);
+  }, 1000); // ĐÃ SỬA: Chạy mỗi 1000ms (1 giây)
 }
 
 function pause() {
