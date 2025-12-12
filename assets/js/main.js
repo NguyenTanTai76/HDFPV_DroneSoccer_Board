@@ -345,7 +345,7 @@ document.addEventListener("keyup", (e) => {
         start();
       }
       break;
-    case "a": // A (again) -> Reset trận
+    case "m": // M  -> Reset trận
       resetMatch();
       break;
     case "l": // L -> Lưu kết quả
